@@ -19,11 +19,7 @@ agent_builder.add_edge("tool_node", "llm_call")
 
 agent = agent_builder.compile()
 
-messages = [
-    HumanMessage(
-        content="find me 3 people from NEWITY who are product engineers and save them to the database"
-    )
-]
+messages = [HumanMessage(content="can you update the status of brian to contacted??")]
 messages = agent.invoke({"messages": messages})
 for m in messages["messages"]:
     m.pretty_print()

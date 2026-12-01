@@ -36,7 +36,11 @@ class SupabaseClient:
 
     def get_person_by_email(self, email: str):
         rows = (
-            self.client.table("People").select("*").eq("email", email).limit(1).execute()
+            self.client.table("People")
+            .select("*")
+            .eq("email", email)
+            .limit(1)
+            .execute()
         ).data
         if not rows:
             return None
@@ -57,4 +61,15 @@ class SupabaseClient:
             )
             .execute()
         )
+        return Person.model_validate(saved.data[0])
+
+    def update_status(self, id: int, status: Status):
+        saved = (
+            self.client.table("People")
+            .update({"status": status})
+            .eq("id", id)
+            .execute()
+        )
+        if not saved.data:
+            return None
         return Person.model_validate(saved.data[0])

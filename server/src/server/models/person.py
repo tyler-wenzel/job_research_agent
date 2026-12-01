@@ -25,3 +25,11 @@ class SaveResult(BaseModel):
     saved: bool
     reason: str | None = None
     person: Person
+
+
+class UpdateResult(BaseModel):
+    updated: bool
+    reason: str | None = None
+    field: str | None = None
+    previous_value: str | None = None
+    person: Person | None = None

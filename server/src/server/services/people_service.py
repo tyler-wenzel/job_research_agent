@@ -1,7 +1,7 @@
 from server.clients.findymail_client import FindymailClient
 from server.clients.hunter_client import HunterClient, JobTitle, Seniority
 from server.clients.supabase_client import SupabaseClient
-from server.models.person import SaveResult, Status
+from server.models.person import SaveResult, Status, UpdateResult
 
 
 class PeopleService:
@@ -72,4 +72,20 @@ class PeopleService:
         return self.supabase_client.get_people(
             company=company,
             status=status,
+        )
+
+    def update_status(self, id: int, status: Status):
+        existing = self.supabase_client.get_person(id)
+        if not existing:
+            return UpdateResult(updated=False, reason="not_found")
+
+        person = self.supabase_client.update_status(id=id, status=status)
+        if not person:
+            return UpdateResult(updated=False, reason="not_found")
+
+        return UpdateResult(
+            updated=True,
+            field="status",
+            previous_value=existing.status,
+            person=person,
         )

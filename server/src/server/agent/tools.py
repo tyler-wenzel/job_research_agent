@@ -46,12 +46,16 @@ def save_person(name: str, email: str, raw_title: str, company: str) -> str:
         raw_title: The person's raw title from get_contacts
         company: The company on that person, the domain from the search
     """
-    return PeopleService().save_person(
-        name=name,
-        email=email,
-        raw_title=raw_title,
-        company=company,
-    ).model_dump_json()
+    return (
+        PeopleService()
+        .save_person(
+            name=name,
+            email=email,
+            raw_title=raw_title,
+            company=company,
+        )
+        .model_dump_json()
+    )
 
 
 @tool
@@ -76,7 +80,25 @@ def query_people(
     )
 
 
+@tool
+def update_status(
+    id: int,
+    status: Status,
+) -> str:
+    """Update the status of a person in the database.
+
+    Args:
+        id: The id of the person to update
+        status: One of Created, Contacted, Active, or Closed
+    """
+    return (
+        PeopleService()
+        .update_status(id=id, status=status)
+        .model_dump_json()
+    )
+
+
 # Augment the LLM with tools
-tools = [get_contacts, save_person, query_people]
+tools = [get_contacts, save_person, query_people, update_status]
 tools_by_name = {tool.name: tool for tool in tools}
 model_with_tools = model.bind_tools(tools)
