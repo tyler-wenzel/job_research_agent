@@ -1,8 +1,9 @@
 from langchain.messages import ToolMessage
+from server.agent.state import MessagesState
 from server.agent.tools import tools_by_name
 
 
-def tool_node(state: dict):
+def tool_node(state: MessagesState):
     """Performs the tool call"""
 
     result = []

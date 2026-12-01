@@ -1,8 +1,9 @@
 from langchain.messages import SystemMessage
+from server.agent.state import MessagesState
 from server.agent.tools import model_with_tools
 
 
-def llm_call(state: dict):
+def llm_call(state: MessagesState):
     """LLM decides whether to call a tool or not"""
 
     return {
