@@ -34,7 +34,12 @@ class FindymailClient:
             headers=self.headers,
             json=body,
         )
-        return response.json()
+        payload = response.json()
+        if response.status_code >= 400:
+            if isinstance(payload, dict) and payload.get("error"):
+                return payload
+            response.raise_for_status()
+        return payload
 
     def search_employees(self, website: str, job_titles: list[str], count: int = 1):
         response = requests.post(

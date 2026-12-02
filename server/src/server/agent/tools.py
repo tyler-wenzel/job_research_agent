@@ -9,6 +9,17 @@ model = init_chat_model("claude-sonnet-4-6")
 
 
 @tool
+def find_person(name: str, company: str) -> str:
+    """Find one person's email from their name and company.
+
+    Args:
+        name: The person's full name
+        company: The company they work
+    """
+    return json.dumps(PeopleService().find_person(name=name, company=company))
+
+
+@tool
 def get_contacts(
     company: str,
     job_title: JobTitle,
@@ -17,6 +28,8 @@ def get_contacts(
     offset: int = 0,
 ) -> str:
     """Fetch people at a company by title and seniority, including their emails.
+
+    Use this to browse a role. To find one named person, use find_person.
 
     Args:
         company: The company name, such as Stripe
@@ -91,14 +104,10 @@ def update_status(
         id: The id of the person to update
         status: One of Created, Contacted, Active, or Closed
     """
-    return (
-        PeopleService()
-        .update_status(id=id, status=status)
-        .model_dump_json()
-    )
+    return PeopleService().update_status(id=id, status=status).model_dump_json()
 
 
 # Augment the LLM with tools
-tools = [get_contacts, save_person, query_people, update_status]
+tools = [find_person, get_contacts, save_person, query_people, update_status]
 tools_by_name = {tool.name: tool for tool in tools}
 model_with_tools = model.bind_tools(tools)

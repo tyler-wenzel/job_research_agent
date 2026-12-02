@@ -1,6 +1,6 @@
 from langgraph.graph import StateGraph, START, END
 from server.agent.state import MessagesState
-from server.agent.model import llm_call
+from server.agent.llm_call_node import llm_call
 from server.agent.tool_node import tool_node
 from server.agent.end_logic import should_continue
 from langchain.messages import HumanMessage
@@ -19,7 +19,11 @@ agent_builder.add_edge("tool_node", "llm_call")
 
 agent = agent_builder.compile()
 
-messages = [HumanMessage(content="can you update the status of brian to contacted??")]
+messages = [
+    HumanMessage(
+        content="can you find me the email address of linda rodgers from microsoft?"
+    )
+]
 messages = agent.invoke({"messages": messages})
 for m in messages["messages"]:
     m.pretty_print()

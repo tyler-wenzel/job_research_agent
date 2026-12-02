@@ -11,7 +11,7 @@ def llm_call(state: MessagesState):
             model_with_tools.invoke(
                 [
                     SystemMessage(
-                        content="You are a helpful assistant tasked with finding and storing information about people at companies."
+                        content="You find and store people at companies. When the user names a specific person, call find_person with their name and company. Use get_contacts only to browse people by role when nobody is named."
                     )
                 ]
                 + state["messages"]

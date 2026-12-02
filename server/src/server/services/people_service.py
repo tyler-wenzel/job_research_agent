@@ -51,6 +51,25 @@ class PeopleService:
             person["company"] = domain
         return people
 
+    def find_person(self, name: str, company: str):
+        match = self.hunter_client.find_domain(company)
+        domain = match["domain"] if match else company
+
+        result = self.findymail_client.find_email(name=name, domain=domain)
+        if result.get("error"):
+            return {"error": result["error"], "name": name, "company": domain}
+
+        contact = result.get("contact") or {}
+        email = contact.get("email")
+        if not email:
+            return {"error": "no email found", "name": name, "company": domain}
+
+        return {
+            "name": contact.get("name") or name,
+            "email": email,
+            "company": contact.get("domain") or domain,
+        }
+
     def save_person(self, name: str, email: str, raw_title: str, company: str):
         existing = self.supabase_client.get_person_by_email(email)
         if existing:
