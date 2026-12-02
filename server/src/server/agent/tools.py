@@ -107,7 +107,18 @@ def update_status(
     return PeopleService().update_status(id=id, status=status).model_dump_json()
 
 
+@tool
+def draft_email(name: str, email: str) -> str:
+    """Request an email draft to this person.
+
+    Args:
+        name: The recipient's name
+        email: The recipient's email address
+    """
+    raise RuntimeError("draft_email is handled by draft_email_node")
+
+
 # Augment the LLM with tools
 tools = [find_person, get_contacts, save_person, query_people, update_status]
 tools_by_name = {tool.name: tool for tool in tools}
-model_with_tools = model.bind_tools(tools)
+model_with_tools = model.bind_tools([*tools, draft_email])
