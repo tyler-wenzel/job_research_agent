@@ -1,11 +1,13 @@
 from typing import Literal
-from langgraph.graph import END
+
 from server.agent.state import MessagesState
 
 
 def should_redraft(
     state: MessagesState,
-) -> Literal["draft_email_node", END]:
-    """Decide if we should redraft the email"""
+) -> Literal["draft_email_node", "gmail_draft_node"]:
+    """Route on draft.status after human review."""
 
-    return END
+    if state["draft"]["status"] == "revision":
+        return "draft_email_node"
+    return "gmail_draft_node"

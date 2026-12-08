@@ -8,6 +8,8 @@ from server.agent.draft_email_node import draft_email_node
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 from server.agent.draft_approval_node import draft_approval_node
+from server.agent.gmail_draft_node import gmail_draft_node
+from server.agent.redraft_rf import should_redraft
 
 agent_builder = StateGraph(MessagesState)
 
@@ -15,6 +17,7 @@ agent_builder.add_node("llm_call", llm_call)
 agent_builder.add_node("tool_node", tool_node)
 agent_builder.add_node("draft_email_node", draft_email_node)
 agent_builder.add_node("draft_approval_node", draft_approval_node)
+agent_builder.add_node("gmail_draft_node", gmail_draft_node)
 
 
 agent_builder.add_edge(START, "llm_call")
@@ -23,7 +26,12 @@ agent_builder.add_conditional_edges(
 )
 agent_builder.add_edge("tool_node", "llm_call")
 agent_builder.add_edge("draft_email_node", "draft_approval_node")
-agent_builder.add_edge("draft_approval_node", END)
+agent_builder.add_conditional_edges(
+    "draft_approval_node",
+    should_redraft,
+    ["draft_email_node", "gmail_draft_node"],
+)
+agent_builder.add_edge("gmail_draft_node", END)
 
 checkpointer = InMemorySaver()
 
@@ -49,5 +57,16 @@ while True:
     if not pending:
         break
 
-    answer = input(f"{pending[0].value}\n> ")
-    graph_input = Command(resume=answer)
+    status = input(f"{pending[0].value}\n> ")
+    feedback = (
+        input(f"What is the feedback for the draft?\n> ")
+        if status == "revise"
+        else None
+    )
+
+    interrupt_input = {
+        "status": status,
+        "feedback": feedback,
+    }
+
+    graph_input = Command(resume=interrupt_input)

@@ -1,13 +1,20 @@
 from langchain.messages import AnyMessage
+from typing import Literal
 from typing_extensions import TypedDict, Annotated
 import operator
 
 
-class EmailDraft(TypedDict):
+class EmailContent(TypedDict):
     to_name: str
     to_email: str
     subject: str
     body: str
+
+
+class EmailDraft(TypedDict):
+    status: Literal["drafted", "revision", "approved"]
+    feedback: str | None
+    content: EmailContent
 
 
 class MessagesState(TypedDict):
