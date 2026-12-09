@@ -5,11 +5,7 @@ from server.agent.state import EmailDraft, MessagesState
 
 
 def draft_approval_node(state: MessagesState):
-    # When resumed, this is the dict from Command(resume=...) in the harness:
-    # {"status": "approve"|"revise", "feedback": str | None}
-    response = interrupt(
-        "Please review the draft email. Reply 'approve' or 'revise'."
-    )
+    response = interrupt("Please review the draft email. Reply 'approve' or 'revise'.")
 
     existing = state["draft"]
     harness_status = response["status"]
