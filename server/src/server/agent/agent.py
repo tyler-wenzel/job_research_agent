@@ -1,5 +1,5 @@
 from langgraph.graph import StateGraph, START, END
-from server.agent.state import MessagesState
+from server.agent.state import DraftApprovalInput, MessagesState
 from server.agent.llm_call_node import llm_call
 from server.agent.tool_node import tool_node
 from server.agent.tool_selection_rf import select_tool
@@ -64,7 +64,7 @@ while True:
         else None
     )
 
-    interrupt_input = {
+    interrupt_input: DraftApprovalInput = {
         "status": status,
         "feedback": feedback,
     }

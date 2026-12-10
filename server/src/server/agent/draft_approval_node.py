@@ -1,11 +1,13 @@
 from langchain.messages import HumanMessage
 from langgraph.types import interrupt
 
-from server.agent.state import EmailDraft, MessagesState
+from server.agent.state import DraftApprovalInput, EmailDraft, MessagesState
 
 
 def draft_approval_node(state: MessagesState):
-    response = interrupt("Please review the draft email. Reply 'approve' or 'revise'.")
+    response: DraftApprovalInput = interrupt(
+        "Please review the draft email. Reply 'approve' or 'revise'."
+    )
 
     existing = state["draft"]
     harness_status = response["status"]

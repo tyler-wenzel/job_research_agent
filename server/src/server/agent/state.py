@@ -17,6 +17,11 @@ class EmailDraft(TypedDict):
     content: EmailContent
 
 
+class DraftApprovalInput(TypedDict):
+    status: Literal["approve", "revise"]
+    feedback: str | None
+
+
 class MessagesState(TypedDict):
     messages: Annotated[list[AnyMessage], operator.add]
     llm_calls: int
