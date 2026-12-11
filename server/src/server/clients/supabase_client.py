@@ -3,6 +3,7 @@ import os
 from dotenv import load_dotenv
 from supabase import Client, create_client
 
+from server.models.outreach import Outreach, OutreachStatus, OutreachType
 from server.models.person import Person, Status
 
 load_dotenv()
@@ -73,3 +74,39 @@ class SupabaseClient:
         if not saved.data:
             return None
         return Person.model_validate(saved.data[0])
+
+    def save_outreach(
+        self,
+        to_email: str,
+        subject: str,
+        body: str,
+        type: OutreachType,
+        status: OutreachStatus = OutreachStatus.INITIAL,
+        person_id: int | None = None,
+        gmail_draft_id: str | None = None,
+    ):
+        outreach = Outreach(
+            to_email=to_email,
+            subject=subject,
+            body=body,
+            type=type,
+            status=status,
+            person_id=person_id,
+            gmail_draft_id=gmail_draft_id,
+        )
+        saved = (
+            self.client.table("Outreach")
+            .insert(
+                {
+                    "person_id": outreach.person_id,
+                    "to_email": outreach.to_email,
+                    "subject": outreach.subject,
+                    "body": outreach.body,
+                    "status": outreach.status,
+                    "type": outreach.type,
+                    "gmail_draft_id": outreach.gmail_draft_id,
+                }
+            )
+            .execute()
+        )
+        return Outreach.model_validate(saved.data[0])
