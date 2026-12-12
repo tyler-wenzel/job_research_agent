@@ -12,7 +12,7 @@ class EmailContent(TypedDict):
 
 
 class EmailDraft(TypedDict):
-    status: Literal["drafted", "revision", "approved"]
+    status: Literal["drafted", "revision", "final"]
     feedback: str | None
     content: EmailContent
 
