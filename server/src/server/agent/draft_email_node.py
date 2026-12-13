@@ -3,8 +3,10 @@ import json
 from langchain.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from typing_extensions import TypedDict
 
-from server.agent.state import EmailContent, EmailDraft, MessagesState
+from server.agent.state import EmailDraft, MessagesState, outreach_from_draft
 from server.agent.tools import model
+from server.services.outreach_service import OutreachService
+from server.models.outreach import Outreach, OutreachStatus, OutreachType
 
 
 class WrittenEmail(TypedDict):
@@ -15,10 +17,22 @@ class WrittenEmail(TypedDict):
 writer = model.with_structured_output(WrittenEmail)
 
 
-def _format_draft_message(content: EmailContent) -> str:
+def _format_draft_message(draft: EmailDraft) -> str:
+    outreach = outreach_from_draft(draft)
     return (
-        f"To: {content['to_name']} <{content['to_email']}>\n"
-        f"Subject: {content['subject']}\n\n{content['body']}"
+        f"To: {draft['to_name']} <{outreach.to_email}>\n"
+        f"Subject: {outreach.subject}\n\n{outreach.body}"
+    )
+
+
+def _draft_payload(draft: EmailDraft) -> str:
+    return json.dumps(
+        {
+            "status": draft["status"],
+            "feedback": draft["feedback"],
+            "to_name": draft["to_name"],
+            "outreach": outreach_from_draft(draft).model_dump(mode="json"),
+        }
     )
 
 
@@ -28,7 +42,7 @@ def draft_email_node(state: MessagesState):
     existing = state.get("draft")
 
     if existing and existing["status"] == "revision":
-        content = existing["content"]
+        current = outreach_from_draft(existing)
         feedback = existing.get("feedback") or ""
         written = writer.invoke(
             [
@@ -40,24 +54,32 @@ def draft_email_node(state: MessagesState):
                 ),
                 HumanMessage(
                     content=(
-                        f"Current email:\n{_format_draft_message(content)}\n\n"
+                        f"Current email:\n{_format_draft_message(existing)}\n\n"
                         f"Feedback:\n{feedback}"
                     )
                 ),
             ]
         )
-        updated_content: EmailContent = {
-            **content,
-            "subject": written["subject"],
-            "body": written["body"],
-        }
+        saved = OutreachService().save_email_draft(
+            current.model_copy(
+                update={
+                    "id": None,
+                    "created_at": None,
+                    "gmail_draft_id": None,
+                    "subject": written["subject"],
+                    "body": written["body"],
+                    "status": OutreachStatus.REVISION,
+                }
+            )
+        )
         draft: EmailDraft = {
             "status": "drafted",
             "feedback": None,
-            "content": updated_content,
+            "to_name": existing["to_name"],
+            "outreach": saved,
         }
         return {
-            "messages": [AIMessage(content=_format_draft_message(updated_content))],
+            "messages": [AIMessage(content=_format_draft_message(draft))],
             "draft": draft,
             "llm_calls": state.get("llm_calls", 0) + 1,
         }
@@ -79,21 +101,25 @@ def draft_email_node(state: MessagesState):
             ),
         ]
     )
-    content: EmailContent = {
-        "to_name": args["name"],
-        "to_email": args["email"],
-        "subject": written["subject"],
-        "body": written["body"],
-    }
+    saved = OutreachService().save_email_draft(
+        Outreach(
+            to_email=args["email"],
+            subject=written["subject"],
+            body=written["body"],
+            status=OutreachStatus.INITIAL,
+            type=OutreachType.EMAIL,
+        )
+    )
     draft: EmailDraft = {
         "status": "drafted",
         "feedback": None,
-        "content": content,
+        "to_name": args["name"],
+        "outreach": saved,
     }
     return {
         "messages": [
-            ToolMessage(content=json.dumps(draft), tool_call_id=tool_call["id"]),
-            AIMessage(content=_format_draft_message(content)),
+            ToolMessage(content=_draft_payload(draft), tool_call_id=tool_call["id"]),
+            AIMessage(content=_format_draft_message(draft)),
         ],
         "draft": draft,
         "llm_calls": state.get("llm_calls", 0) + 1,

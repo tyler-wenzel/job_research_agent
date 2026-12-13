@@ -1,6 +1,6 @@
 from server.clients.gmail_client import GmailClient
 from server.clients.supabase_client import SupabaseClient
-from server.models.outreach import OutreachStatus, OutreachType
+from server.models.outreach import Outreach, OutreachStatus, OutreachType
 
 
 class OutreachService:
@@ -8,20 +8,16 @@ class OutreachService:
         self.gmail_client = GmailClient()
         self.supabase_client = SupabaseClient()
 
-    def create_email_draft(
-        self,
-        to_email: str,
-        subject: str,
-        body: str,
-        status: OutreachStatus = OutreachStatus.INITIAL,
-    ):
-        gmail_draft = self.gmail_client.create_draft(to_email, subject, body)
-        outreach = self.supabase_client.save_outreach(
-            to_email=to_email,
-            subject=subject,
-            body=body,
-            type=OutreachType.EMAIL,
-            gmail_draft_id=gmail_draft["id"],
-            status=status,
+    def publish_email_draft(self, outreach: Outreach):
+        gmail_draft = self.gmail_client.create_draft(
+            outreach.to_email, outreach.subject, outreach.body
         )
-        return outreach
+        return self.save_email_draft(
+            outreach.model_copy(update={"gmail_draft_id": gmail_draft["id"]})
+        )
+
+    def save_email_draft(self, outreach: Outreach) -> Outreach:
+        email = outreach.model_copy(update={"type": OutreachType.EMAIL})
+        if email.id is None:
+            return self.supabase_client.save_outreach(email)
+        return self.supabase_client.update_outreach(email)

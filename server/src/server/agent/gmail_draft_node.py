@@ -1,24 +1,21 @@
 from langchain.messages import AIMessage
 
-from server.agent.state import MessagesState
+from server.agent.state import MessagesState, outreach_from_draft
 from server.services.outreach_service import OutreachService
 
 
 def gmail_draft_node(state: MessagesState):
-    """Save state['draft']['content'] as a Gmail draft."""
+    """Create a Gmail draft for the approved outreach row."""
 
-    content = state["draft"]["content"]
-    outreach = OutreachService().create_email_draft(
-        to_email=content["to_email"],
-        subject=content["subject"],
-        body=content["body"],
-    )
+    draft = state["draft"]
+    saved = OutreachService().publish_email_draft(outreach_from_draft(draft))
     return {
+        "draft": {**draft, "outreach": saved},
         "messages": [
             AIMessage(
                 content=(
-                    f"Saved Gmail draft (id: {outreach.id}) to {content['to_name']} "
-                    f"<{content['to_email']}> — {content['subject']}"
+                    f"Saved Gmail draft (id: {saved.gmail_draft_id}) to {draft['to_name']} "
+                    f"<{saved.to_email}> — {saved.subject}"
                 )
             )
         ],

@@ -3,18 +3,21 @@ from typing import Literal
 from typing_extensions import TypedDict, Annotated
 import operator
 
-
-class EmailContent(TypedDict):
-    to_name: str
-    to_email: str
-    subject: str
-    body: str
+from server.models.outreach import Outreach
 
 
 class EmailDraft(TypedDict):
     status: Literal["drafted", "revision", "final"]
     feedback: str | None
-    content: EmailContent
+    to_name: str
+    outreach: Outreach
+
+
+def outreach_from_draft(draft: EmailDraft) -> Outreach:
+    outreach = draft["outreach"]
+    if isinstance(outreach, Outreach):
+        return outreach
+    return Outreach.model_validate(outreach)
 
 
 class DraftApprovalInput(TypedDict):
