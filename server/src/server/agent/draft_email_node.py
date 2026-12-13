@@ -79,7 +79,6 @@ def draft_email_node(state: MessagesState):
             "outreach": saved,
         }
         return {
-            "messages": [AIMessage(content=_format_draft_message(draft))],
             "draft": draft,
             "llm_calls": state.get("llm_calls", 0) + 1,
         }
@@ -119,8 +118,13 @@ def draft_email_node(state: MessagesState):
     return {
         "messages": [
             ToolMessage(content=_draft_payload(draft), tool_call_id=tool_call["id"]),
-            AIMessage(content=_format_draft_message(draft)),
         ],
         "draft": draft,
         "llm_calls": state.get("llm_calls", 0) + 1,
     }
+
+
+def show_draft(state: MessagesState):
+    """Show the draft once every tool call from this turn has a result."""
+
+    return {"messages": [AIMessage(content=_format_draft_message(state["draft"]))]}
